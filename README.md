@@ -201,6 +201,36 @@ Run all cleanup tasks:
 
 ---
 
+# Desktop Icon
+
+After publishing, you can create a desktop icon that runs all cleanup tasks with one double-click.
+
+From the project folder, run:
+
+```powershell
+.\scripts\create-shortcut.ps1
+```
+
+This creates a **Windows Cleanup** shortcut on your desktop that points to `publish\WindowsCleanup.exe`.
+
+When you double-click it:
+
+1. Windows asks for administrator permission (UAC).
+2. All cleanup tasks run.
+3. The window stays open until you press a key.
+
+Running `WindowsCleanup.exe` with no command behaves the same way.
+
+> Don't move or delete the `publish` folder, or the shortcut will stop working. Re-run the script if you move it.
+
+## Changing the Icon
+
+Right-click the shortcut, choose **Properties**, then **Shortcut** > **Change Icon...**.
+
+To change it permanently, edit the `IconLocation` line in `scripts\create-shortcut.ps1` and re-run the script.
+
+---
+
 # Project Structure
 
 ```
