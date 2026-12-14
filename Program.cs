@@ -1,4 +1,5 @@
-﻿using System.Security.Principal;
+﻿using System.Diagnostics;
+using System.Security.Principal;
 using WindowsCleanup.CLI.Services;
 
 var cleanup = new CleanupService();
@@ -6,7 +7,31 @@ const string TempCommand = "--temp";
 const string WindowsTempCommand = "--windows-temp";
 const string UpdateCommand = "--update-cache";
 const string AllCommand = "--all";
-if (args.Length == 0|| args.Length > 1)
+// No arguments means it was launched from the desktop icon: run everything, elevated, and keep the window open.
+if (args.Length == 0)
+{
+    if (!IsRunningAsAdmin())
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true, Verb = "runas" });
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            ConsoleLogger.Error("Administrator permission was declined.");
+            Pause();
+        }
+        return;
+    }
+
+    Console.Title = "Windows Cleanup";
+    cleanup.CleanAll();
+    ConsoleLogger.Success("All cleanup tasks finished.");
+    Pause();
+    return;
+}
+
+if (args.Length > 1)
 {
     Console.WriteLine("Only one command is supported at a time.");
     ShowHelp();
@@ -54,6 +79,12 @@ switch (args[0].ToLower())
 
 
 
+static void Pause()
+{
+    Console.WriteLine("Press any key to close...");
+    Console.ReadKey(true);
+}
+
 static bool IsRunningAsAdmin()
 {
     using var identity = WindowsIdentity.GetCurrent();
@@ -69,6 +100,8 @@ static void ShowHelp()
     Usage:
 
       WindowsCleanup.exe [command]
+
+    Run with no command (e.g. double-click) to elevate and run all cleanup tasks.
 
     Commands:
 
