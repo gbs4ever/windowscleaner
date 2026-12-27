@@ -102,13 +102,14 @@ static void ShowHelp()
       WindowsCleanup.exe [command]
 
     Run with no command (e.g. double-click) to elevate and run all cleanup tasks.
+    All cleanup prompts before permanently emptying the Recycle Bin.
 
     Commands:
 
     --temp              Clean user temp files
     --windows-temp      Clean Windows temp files
     --update-cache      Clean Windows Update cache
-    --all               Run all cleanup tasks
+    --all               Run all cleanup tasks and prompt for Recycle Bin cleanup
     --help              Show help
     --version           Show application version
     """);

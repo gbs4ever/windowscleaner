@@ -28,6 +28,12 @@ Cleans:
 - Windows Update download cache
 - Background Intelligent Transfer Service (BITS) cache
 
+### Recycle Bin Cleanup
+
+After running all cleanup tasks, the utility asks whether to empty the Recycle Bin
+on all drives. Enter `y` to permanently delete its contents or `n` to skip it.
+If no response is available, cleanup is skipped.
+
 ### Safe Execution
 
 - Handles locked files gracefully
@@ -216,7 +222,7 @@ This creates a **Windows Cleanup** shortcut on your desktop that points to `publ
 When you double-click it:
 
 1. Windows asks for administrator permission (UAC).
-2. All cleanup tasks run.
+2. All cleanup tasks run, then you can choose whether to empty the Recycle Bin.
 3. The window stays open until you press a key.
 
 Running `WindowsCleanup.exe` with no command behaves the same way.
@@ -270,7 +276,7 @@ Future improvements:
 - [ ] Before/after cleanup report
 - [ ] Dry-run mode
 - [ ] Browser cache cleanup
-- [ ] Recycle Bin cleanup
+- [x] Recycle Bin cleanup
 - [ ] Windows repair tools
 - [ ] Scheduled cleanup
 - [ ] GUI application
