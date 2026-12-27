@@ -1,284 +1,79 @@
 # Windows Cleanup Utility
 
-A lightweight Windows command-line cleanup tool built with **C# and .NET 9**.
+A small command-line tool that frees up disk space on Windows by clearing temporary files and old Windows Update downloads. Built with C# and .NET 9.
 
-Windows Cleanup Utility helps remove unnecessary temporary files and Windows maintenance data to recover disk space and keep Windows systems clean.
+## What it cleans
 
-## Built With
+Every full cleanup clears:
 
-- C#
-- .NET 9
-- .NET CLI
-- Windows APIs
-- System.ServiceProcess.ServiceController
-
-## Features
-
-### Temporary File Cleanup
-
-Removes:
-
-- User temporary files
+- Your temporary files
 - Windows temporary files
+- The Windows Update download cache
 
-### Windows Update Cleanup
+Files that are in use are skipped and reported.
 
-Cleans:
+Then a menu offers optional cleanup. It only shows what applies to your computer:
 
-- Windows Update download cache
-- Background Intelligent Transfer Service (BITS) cache
+| Key | Action |
+| --- | --- |
+| `1` | Permanently empty the Recycle Bin |
+| `2` | Shrink the Linux (WSL) disk (experimental) |
+| `3` | Both |
+| Any other key | Finish |
 
-### Recycle Bin Cleanup
+> **Warning:** Shrinking the Linux disk shuts down WSL, and any unsaved work in Linux could be lost. Save your work and close all WSL and Linux windows first, including VS Code. The tool asks you to confirm before it starts.
 
-After running all cleanup tasks, a menu offers to empty the Recycle Bin
-on all drives. Press `1` to permanently delete its contents, or any other key to skip it.
-If no keyboard is available, cleanup is skipped.
+## Install
 
-### Safe Execution
-
-- Handles locked files gracefully
-- Reports skipped files
-- Requires administrator privileges for protected locations
-
----
-
-# Getting Started
-
-## Requirements
-
-- Windows 10 or Windows 11
-- .NET 9 SDK
-- PowerShell
-
-Verify your .NET installation:
+You need Windows 10 or 11 and the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0). In PowerShell, run:
 
 ```powershell
-dotnet --version
-```
-
-## Clone Repository
-
-```powershell
-git clone <repository-url>
-cd WindowsCleanup
-```
-
-Restore dependencies:
-
-```powershell
-dotnet restore
-```
-
----
-
-# Development
-
-Run the application from source:
-
-```powershell
-dotnet run -- --help
-```
-
-## Commands
-
-### Show Version
-
-```powershell
-dotnet run -- --version
-```
-
-### Clean User Temporary Files
-
-```powershell
-dotnet run -- --temp
-```
-
-### Clean Windows Temporary Files
-
-Requires Administrator privileges.
-
-```powershell
-dotnet run -- --windows-temp
-```
-
-### Clean Windows Update Cache
-
-Requires Administrator privileges.
-
-```powershell
-dotnet run -- --update-cache
-```
-
-### Run All Cleanup Tasks
-
-Requires Administrator privileges.
-
-```powershell
-dotnet run -- --all
-```
-
----
-
-# Publishing
-
-From the project folder, run:
-
-```powershell
+git clone https://github.com/gbs4ever/windowscleaner.git
+cd windowscleaner
 dotnet publish
-```
-
-This will:
-
-- Build the application in Release mode
-- Publish a self-contained Windows executable
-- Create a portable output folder
-- Copy the README with the executable
-
-The output will be:
-
-```
-publish\
-│
-├── WindowsCleanup.exe
-└── README.md
-```
-
-The published application is self-contained and does not require the .NET runtime to be installed.
-
----
-
-# First Time PowerShell Script Warning
-
-Windows may block PowerShell scripts by default.
-
-If you receive:
-
-```
-running scripts is disabled on this system
-```
-
-enable locally created scripts by running:
-
-```powershell
-Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
-```
-
-After confirming the change, close and reopen PowerShell.
-
-This is a one-time setup for your development environment.
-
-Then run the script again.
-
----
-
-# Running the Published Application
-
-After publishing:
-
-```powershell
-cd .\publish
-```
-
-Display help:
-
-```powershell
-.\WindowsCleanup.exe --help
-```
-
-Show version:
-
-```powershell
-.\WindowsCleanup.exe --version
-```
-Run all cleanup tasks:
-
-> Requires Administrator privileges.
-
-```powershell
-.\WindowsCleanup.exe --all
-```
-
----
-
-# Desktop Icon
-
-After publishing, you can create a desktop icon that runs all cleanup tasks with one double-click.
-
-From the project folder, run:
-
-```powershell
 .\scripts\create-shortcut.ps1
 ```
 
-This creates a **Windows Cleanup** shortcut on your desktop that points to `publish\WindowsCleanup.exe`.
+This builds `publish\WindowsCleanup.exe` and puts a **Windows Cleanup** icon on your desktop. The exe also runs on computers that don't have .NET installed.
 
-When you double-click it:
+- **"Running scripts is disabled on this system":** run `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser` once, then run the icon script again.
+- **"Access to the path is denied" when publishing:** close the cleanup window, then run `dotnet publish` again.
+- **Moved the project folder?** Run the icon script again, because the icon points to the `publish` folder.
 
-1. Windows asks for administrator permission (UAC).
-2. All cleanup tasks run, then a menu offers optional cleanup: press 1 to empty the Recycle Bin, 2 to shrink the Linux (WSL) disk (experimental), 3 for both, or any other key to finish.
-   Shrinking the disk shuts down WSL, so save your work and close all Linux windows first.
-3. The window stays open until you press a key.
+## Use
 
-Running `WindowsCleanup.exe` with no command behaves the same way.
+Double-click the desktop icon and approve the administrator prompt. It runs the full cleanup, then shows the menu.
 
-> Don't move or delete the `publish` folder, or the shortcut will stop working. Re-run the script if you move it.
-
-## Changing the Icon
-
-Right-click the shortcut, choose **Properties**, then **Shortcut** > **Change Icon...**.
-
-To change it permanently, edit the `IconLocation` line in `scripts\create-shortcut.ps1` and re-run the script.
-
----
-
-# Project Structure
-
-```
-WindowsCleanup.CLI
-│
-├── Program.cs
-│
-├── scripts
-│   └── publish.ps1
-│
-└── Services
-    ├── CleanupService.cs
-    ├── WindowsUpdateService.cs
-    ├── ConsoleLogger.cs
-    ├── AdminService.cs
-    └── AppInfo.cs
-```
-
----
-
-# Versioning
-
-The application version is managed through the project file:
-Display the current version:
+You can also run a single task from a terminal:
 
 ```powershell
-.\WindowsCleanup.exe --version
+.\publish\WindowsCleanup.exe --temp
 ```
 
----
+| Command | What it does | Needs administrator |
+| --- | --- | --- |
+| `--temp` | Clean your temporary files | No |
+| `--windows-temp` | Clean Windows temporary files | Yes |
+| `--update-cache` | Clean the Windows Update cache | Yes |
+| `--all` | Run the full cleanup, then show the menu | Yes |
+| `--version` | Show the version | No |
+| `--help` | Show help | No |
 
-# Roadmap
+To try changes without publishing, use `dotnet run -- --temp`.
 
-Future improvements:
+## Roadmap
 
+- [x] Recycle Bin cleanup
+- [x] Shrink the Linux (WSL) disk (experimental)
 - [ ] Disk space analysis
 - [ ] Before/after cleanup report
 - [ ] Dry-run mode
 - [ ] Browser cache cleanup
-- [x] Recycle Bin cleanup
-- [x] Shrink the Linux (WSL) disk (experimental)
 - [ ] Windows repair tools
 - [ ] Scheduled cleanup
 - [ ] GUI application
 - [ ] Windows installer package
 
----
+## License
 
-# License
-
-MIT License
+[MIT](MIT%20License)
