@@ -11,24 +11,38 @@ public class WindowsUpdateService
         );
 
 
-        StopService("wuauserv");
-        StopService("BITS");
+        try
+        {
+            StopService("wuauserv");
+            StopService("BITS");
+
+            CleanupService.CleanDirectory(@"C:\Windows\SoftwareDistribution\Download", listDeleted: false);
+
+            ConsoleLogger.Success("Windows Update cleanup completed.");
+        }
+        catch (Exception ex)
+        {
+            ConsoleLogger.Error($"Windows Update cleanup failed: {ex.Message}");
+        }
+        finally
+        {
+            // Always turn the services back on, even if something above failed.
+            TryStartService("BITS");
+            TryStartService("wuauserv");
+        }
+    }
 
 
-        var path =
-            @"C:\Windows\SoftwareDistribution\Download";
-
-
-        CleanDirectory(path);
-
-
-        StartService("BITS");
-        StartService("wuauserv");
-
-
-        ConsoleLogger.Success(
-            "Windows Update cleanup completed."
-        );
+    private void TryStartService(string name)
+    {
+        try
+        {
+            StartService(name);
+        }
+        catch (Exception ex)
+        {
+            ConsoleLogger.Error($"Could not restart {name}: {ex.Message}");
+        }
     }
 
 
@@ -72,27 +86,6 @@ public class WindowsUpdateService
                 ServiceControllerStatus.Running,
                 TimeSpan.FromSeconds(30)
             );
-        }
-    }
-
-
-    private void CleanDirectory(string path)
-    {
-        foreach (var file in Directory.GetFiles(
-            path,
-            "*",
-            SearchOption.AllDirectories))
-        {
-            try
-            {
-                File.Delete(file);
-            }
-            catch (Exception ex)
-            {
-                ConsoleLogger.Warning(
-                    $"Skipped {file}: {ex.Message}"
-                );
-            }
         }
     }
 }

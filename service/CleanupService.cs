@@ -11,6 +11,17 @@ public class CleanupService
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
     private static extern int SHEmptyRecycleBinW(IntPtr window, string? rootPath, uint flags);
 
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int SHQueryRecycleBinW(string? rootPath, ref RecycleBinInfo info);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RecycleBinInfo
+    {
+        public uint StructSize;
+        public long TotalBytes;
+        public long ItemCount;
+    }
+
     public void CleanUserTemp()
     {
         ConsoleLogger.Info("Cleaning user temp files...");
@@ -52,6 +63,13 @@ public class CleanupService
 
     private void CleanRecycleBinWithConfirmation()
     {
+        // Windows returns E_UNEXPECTED ("Catastrophic failure") when asked to empty a bin that is already empty.
+        if (IsRecycleBinEmpty())
+        {
+            ConsoleLogger.Info("Recycle Bin is already empty.");
+            return;
+        }
+
         while (true)
         {
             Console.Write("Permanently delete items in the Recycle Bin on all drives? (y/n): ");
@@ -91,7 +109,15 @@ public class CleanupService
     }
 
 
-    private void CleanDirectory(string path)
+    private static bool IsRecycleBinEmpty()
+    {
+        var info = new RecycleBinInfo { StructSize = (uint)Marshal.SizeOf<RecycleBinInfo>() };
+
+        return SHQueryRecycleBinW(null, ref info) == 0 && info.ItemCount == 0;
+    }
+
+
+    internal static void CleanDirectory(string path, bool listDeleted = true)
     {
         if (!Directory.Exists(path))
         {
@@ -99,32 +125,45 @@ public class CleanupService
             return;
         }
 
+        // Skip folders Windows won't let us open, and don't follow links to other places.
+        var options = new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            IgnoreInaccessible = true,
+            AttributesToSkip = FileAttributes.ReparsePoint
+        };
 
-        var files = Directory.GetFiles(
-            path,
-            "*",
-            SearchOption.AllDirectories
-        );
-
-
-        foreach (var file in files)
+        foreach (var file in Directory.GetFiles(path, "*", options))
         {
             try
             {
-                File.SetAttributes(
-                    file,
-                    FileAttributes.Normal
-                );
-
+                File.SetAttributes(file, FileAttributes.Normal);
                 File.Delete(file);
 
-                Console.WriteLine($"Deleted: {file}");
+                if (listDeleted)
+                {
+                    Console.WriteLine($"Deleted: {file}");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine(
-                    $"Skipped: {file} - {ex.Message}"
-                );
+                ConsoleLogger.Warning($"Skipped: {file} - {ex.Message}");
+            }
+        }
+
+        // Remove the folders that are now empty, deepest first. Folders with files left in them stay.
+        foreach (var folder in Directory.GetDirectories(path, "*", options).OrderByDescending(f => f.Length))
+        {
+            try
+            {
+                if (!Directory.EnumerateFileSystemEntries(folder).Any())
+                {
+                    Directory.Delete(folder);
+                }
+            }
+            catch (Exception ex)
+            {
+                ConsoleLogger.Warning($"Skipped folder: {folder} - {ex.Message}");
             }
         }
     }
