@@ -76,4 +76,4 @@ To try changes without publishing, use `dotnet run -- --temp`.
 
 ## License
 
-[MIT](MIT%20License)
+[MIT](LICENSE)
