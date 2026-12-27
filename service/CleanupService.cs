@@ -53,68 +53,135 @@ public class CleanupService
     }
 
 
-    public void CleanAll()
+    // Returns true if the last thing the user did was finish or cancel, so there is no need to ask for another key.
+    public bool CleanAll()
     {
         CleanUserTemp();
         CleanWindowsTemp();
         CleanWindowsUpdate();
-        CleanRecycleBinWithConfirmation();
+        return ShowOptionalMenu();
     }
 
-    private void CleanRecycleBinWithConfirmation()
+    // Extra cleanup you choose with one key press. Choices that don't apply are not shown.
+    private static bool ShowOptionalMenu()
     {
-        // Windows returns E_UNEXPECTED ("Catastrophic failure") when asked to empty a bin that is already empty.
-        if (IsRecycleBinEmpty())
+        if (Console.IsInputRedirected)
+        {
+            ConsoleLogger.Warning("Optional cleanup skipped, because there is no keyboard to ask.");
+            return false;
+        }
+
+        var bin = GetRecycleBinInfo();
+        var disks = WslDiskCleaner.FindDisks();
+        var hasBin = bin.ItemCount > 0;
+        var hasDisks = disks.Count > 0;
+
+        Console.WriteLine();
+        if (!hasBin && !hasDisks)
         {
             ConsoleLogger.Info("Recycle Bin is already empty.");
+            return false;
+        }
+
+        WriteMenu("Optional cleanup:");
+        if (hasBin)
+        {
+            WriteMenu($"  1 = Permanently empty the Recycle Bin ({bin.ItemCount:N0} items, {FormatSize(bin.TotalBytes)})");
+        }
+        if (hasDisks)
+        {
+            WriteMenu($"  2 = [EXPERIMENTAL] Shrink the Linux disk ({FormatSize(disks.Sum(d => d.Size))} now)");
+        }
+        if (hasBin && hasDisks)
+        {
+            WriteMenu("  3 = Both");
+        }
+        WriteMenu("  Any other key = finish");
+
+        var choice = ReadFreshKey();
+
+        var emptyBin = hasBin && (choice == '1' || (choice == '3' && hasDisks));
+        var shrinkDisks = hasDisks && (choice == '2' || (choice == '3' && hasBin));
+
+        if (emptyBin)
+        {
+            EmptyRecycleBin();
+        }
+        if (shrinkDisks)
+        {
+            return !ShrinkLinuxDisks(disks);
+        }
+
+        return !emptyBin;
+    }
+
+
+    // Returns false if the user cancelled.
+    private static bool ShrinkLinuxDisks(List<WslDiskCleaner.WslDisk> disks)
+    {
+        Console.WriteLine();
+        ConsoleLogger.Error("WARNING: This feature is experimental. It shuts down WSL. Any unsaved work in Linux could be lost.");
+        ConsoleLogger.Error("Save your work and close all WSL and Linux windows first, including VS Code.");
+        WriteMenu("Press 2 to confirm and continue, or any other key to cancel.");
+
+        if (ReadFreshKey() != '2')
+        {
+            ConsoleLogger.Info("Linux disk skipped.");
+            return false;
+        }
+
+        new WslDiskCleaner().Shrink(disks);
+        return true;
+    }
+
+
+    private static void EmptyRecycleBin()
+    {
+        var result = SHEmptyRecycleBinW(
+            IntPtr.Zero,
+            null,
+            RecycleBinNoConfirmation | RecycleBinNoProgressUi | RecycleBinNoSound);
+
+        if (result < 0)
+        {
+            ConsoleLogger.Error($"Recycle Bin cleanup failed: {Marshal.GetExceptionForHR(result)?.Message} (0x{result:X8}).");
             return;
         }
 
-        while (true)
-        {
-            Console.Write("Permanently delete items in the Recycle Bin on all drives? (y/n): ");
-            var response = Console.ReadLine();
-
-            if (response is null)
-            {
-                ConsoleLogger.Warning("No response received; Recycle Bin cleanup skipped.");
-                return;
-            }
-
-            if (response.Trim().Equals("n", StringComparison.OrdinalIgnoreCase))
-            {
-                ConsoleLogger.Info("Recycle Bin cleanup skipped.");
-                return;
-            }
-
-            if (response.Trim().Equals("y", StringComparison.OrdinalIgnoreCase))
-            {
-                var result = SHEmptyRecycleBinW(
-                    IntPtr.Zero,
-                    null,
-                    RecycleBinNoConfirmation | RecycleBinNoProgressUi | RecycleBinNoSound);
-
-                if (result < 0)
-                {
-                    ConsoleLogger.Error($"Recycle Bin cleanup failed: {Marshal.GetExceptionForHR(result)?.Message} (0x{result:X8}).");
-                    return;
-                }
-
-                ConsoleLogger.Success("Recycle Bin cleanup completed.");
-                return;
-            }
-
-            ConsoleLogger.Warning("Please enter y or n.");
-        }
+        ConsoleLogger.Success("Recycle Bin cleanup completed.");
     }
 
 
-    private static bool IsRecycleBinEmpty()
+    private static RecycleBinInfo GetRecycleBinInfo()
     {
         var info = new RecycleBinInfo { StructSize = (uint)Marshal.SizeOf<RecycleBinInfo>() };
 
-        return SHQueryRecycleBinW(null, ref info) == 0 && info.ItemCount == 0;
+        return SHQueryRecycleBinW(null, ref info) == 0 ? info : default;
     }
+
+
+    // Ignores keys pressed while the cleanup was running, so an old key press can't pick a choice.
+    private static char ReadFreshKey()
+    {
+        while (Console.KeyAvailable)
+        {
+            Console.ReadKey(true);
+        }
+
+        return Console.ReadKey(true).KeyChar;
+    }
+
+
+    private static void WriteMenu(string message)
+    {
+        Console.ForegroundColor = ConsoleColor.Blue;
+        Console.WriteLine(message);
+        Console.ResetColor();
+    }
+
+
+    internal static string FormatSize(long bytes) =>
+        bytes >= 1L << 30 ? $"{bytes / (double)(1L << 30):N1} GB" : $"{bytes / (double)(1L << 20):N1} MB";
 
 
     internal static void CleanDirectory(string path, bool listDeleted = true)

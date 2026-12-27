@@ -30,9 +30,9 @@ Cleans:
 
 ### Recycle Bin Cleanup
 
-After running all cleanup tasks, the utility asks whether to empty the Recycle Bin
-on all drives. Enter `y` to permanently delete its contents or `n` to skip it.
-If no response is available, cleanup is skipped.
+After running all cleanup tasks, a menu offers to empty the Recycle Bin
+on all drives. Press `1` to permanently delete its contents, or any other key to skip it.
+If no keyboard is available, cleanup is skipped.
 
 ### Safe Execution
 
@@ -121,17 +121,14 @@ dotnet run -- --all
 
 # Publishing
 
-The project includes a PowerShell publish script that creates a portable Windows executable.
-
-Run:
+From the project folder, run:
 
 ```powershell
-.\scripts\publish.ps1
+dotnet publish
 ```
 
-The script will:
+This will:
 
-- Clean previous builds
 - Build the application in Release mode
 - Publish a self-contained Windows executable
 - Create a portable output folder
@@ -170,11 +167,7 @@ After confirming the change, close and reopen PowerShell.
 
 This is a one-time setup for your development environment.
 
-Then run:
-
-```powershell
-.\scripts\publish.ps1
-```
+Then run the script again.
 
 ---
 
@@ -222,7 +215,8 @@ This creates a **Windows Cleanup** shortcut on your desktop that points to `publ
 When you double-click it:
 
 1. Windows asks for administrator permission (UAC).
-2. All cleanup tasks run, then you can choose whether to empty the Recycle Bin.
+2. All cleanup tasks run, then a menu offers optional cleanup: press 1 to empty the Recycle Bin, 2 to shrink the Linux (WSL) disk (experimental), 3 for both, or any other key to finish.
+   Shrinking the disk shuts down WSL, so save your work and close all Linux windows first.
 3. The window stays open until you press a key.
 
 Running `WindowsCleanup.exe` with no command behaves the same way.
@@ -277,6 +271,7 @@ Future improvements:
 - [ ] Dry-run mode
 - [ ] Browser cache cleanup
 - [x] Recycle Bin cleanup
+- [x] Shrink the Linux (WSL) disk (experimental)
 - [ ] Windows repair tools
 - [ ] Scheduled cleanup
 - [ ] GUI application

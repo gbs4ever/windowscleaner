@@ -25,9 +25,12 @@ if (args.Length == 0)
     }
 
     Console.Title = "Windows Cleanup";
-    cleanup.CleanAll();
+    var userEndedIt = cleanup.CleanAll();
     ConsoleLogger.Success("All cleanup tasks finished.");
-    Pause();
+    if (!userEndedIt)
+    {
+        Pause();
+    }
     return;
 }
 
@@ -102,14 +105,14 @@ static void ShowHelp()
       WindowsCleanup.exe [command]
 
     Run with no command (e.g. double-click) to elevate and run all cleanup tasks.
-    All cleanup prompts before permanently emptying the Recycle Bin.
+    It then offers a menu to empty the Recycle Bin or shrink the Linux (WSL) disk.
 
     Commands:
 
     --temp              Clean user temp files
     --windows-temp      Clean Windows temp files
     --update-cache      Clean Windows Update cache
-    --all               Run all cleanup tasks and prompt for Recycle Bin cleanup
+    --all               Run all cleanup tasks, then show the optional menu
     --help              Show help
     --version           Show application version
     """);
